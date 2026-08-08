@@ -1,0 +1,16 @@
+{
+  "name": "job-skill-planner",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "build": "node scripts/build.mjs",
+    "check": "node --check app.js && node --check server.mjs && node --check lib/rapidapi-jobs.mjs && node --check lib/commerce.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@ekaone/mask-token": "^1.0.1",
+    "stripe": "^20.0.0"
+  }
+}

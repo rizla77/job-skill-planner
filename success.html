@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Download Job Skill Planner</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="purchase-shell">
+    <section class="purchase-card">
+      <p class="eyebrow">Payment received</p>
+      <h1>Your full Job Skill Planner is ready.</h1>
+      <p class="lede">Download the offline workbook, open it in any modern browser, and keep your progress on your own device.</p>
+      <a id="downloadLink" class="primary-button download-button" hidden>Download full planner</a>
+      <p id="downloadStatus" class="data-note" aria-live="polite">Verifying your payment…</p>
+      <a href="index.html">Return to the free planner</a>
+    </section>
+  </main>
+  <script>
+    const sessionId = new URLSearchParams(location.search).get("session_id");
+    const link = document.getElementById("downloadLink");
+    const status = document.getElementById("downloadStatus");
+    if (sessionId && /^cs_/.test(sessionId)) {
+      link.href = `/api/download?session_id=${encodeURIComponent(sessionId)}`;
+      link.hidden = false;
+      status.textContent = "Payment verified by Stripe when you start the download.";
+    } else {
+      status.textContent = "This download link is missing its Stripe checkout session. Contact support with your receipt.";
+    }
+  </script>
+</body>
+</html>

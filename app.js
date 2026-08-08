@@ -1,488 +1,201 @@
-const sourceLabels = {
-  linkedin: "LinkedIn",
-  indeed: "Indeed",
-  google: "Google Jobs",
-  remoteok: "Remote OK",
-  remotive: "Remotive",
-  arbeitnow: "Arbeitnow"
+const roleInput = document.getElementById("roleInput");
+const locationInput = document.getElementById("locationInput");
+const countryCodeInput = document.getElementById("countryCodeInput");
+const keywordsInput = document.getElementById("keywordsInput");
+const targetYearsInput = document.getElementById("targetYearsInput");
+const relatedYearsInput = document.getElementById("relatedYearsInput");
+const hoursInput = document.getElementById("hoursInput");
+const experienceInput = document.getElementById("experienceInput");
+const searchForm = document.getElementById("searchForm");
+const resetBtn = document.getElementById("resetBtn");
+const copyPlanBtn = document.getElementById("copyPlanBtn");
+const jobResults = document.getElementById("jobResults");
+const searchLinks = document.getElementById("searchLinks");
+const planOutput = document.getElementById("planOutput");
+const tutorialResults = document.getElementById("tutorialResults");
+const statusPill = document.getElementById("statusPill");
+const jobCardTemplate = document.getElementById("jobCardTemplate");
+const searchLinkTemplate = document.getElementById("searchLinkTemplate");
+const tutorialCardTemplate = document.getElementById("tutorialCardTemplate");
+
+const defaultExperience = "Customer service, operations, admin work, basic spreadsheets, problem solving, and learning new tools.";
+const skillMap = {
+  analyst: ["SQL", "Excel", "Power BI", "data cleaning", "dashboards", "stakeholder communication"],
+  data: ["SQL", "Excel", "Python", "statistics", "dashboards", "data storytelling"],
+  qa: ["test cases", "bug reports", "manual testing", "automation basics", "API testing", "Agile"],
+  developer: ["HTML", "CSS", "JavaScript", "Git", "React", "API integration"],
+  project: ["project plans", "risk tracking", "stakeholder updates", "Jira", "documentation", "meeting notes"],
+  support: ["ticket triage", "customer communication", "troubleshooting", "knowledge base writing", "SLA awareness"],
+  marketing: ["copywriting", "analytics", "landing pages", "email campaigns", "SEO basics"],
 };
 
-const skillCatalog = {
-  automation: [
-    "Automation pyramid, test selection, and maintainable test strategy",
-    "Selectors, waits, fixtures, page objects, and test data design",
-    "Playwright or Selenium fundamentals with one primary language",
-    "API testing, contract basics, and service-level assertions",
-    "CI/CD execution, reports, artifacts, retries, and flake analysis",
-    "Framework architecture, coding standards, and review habits"
-  ],
-  qa: [
-    "Risk-based testing, traceability, and acceptance criteria analysis",
-    "Defect reporting, triage facilitation, and release readiness signals",
-    "Exploratory testing charters and session notes",
-    "Regression strategy and test case portfolio cleanup"
-  ],
-  data: [
-    "SQL querying, joins, aggregations, and test data validation",
-    "Data quality checks, ETL validation, and dashboard sanity testing",
-    "Python notebooks or scripts for repeatable analysis"
-  ],
-  frontend: [
-    "HTML, CSS, browser DevTools, network inspection, and accessibility checks",
-    "JavaScript or TypeScript fundamentals",
-    "Component testing and visual regression basics"
-  ],
-  backend: [
-    "HTTP, REST, JSON, authentication, and common integration patterns",
-    "Database basics and environment configuration",
-    "Logging, observability, and failure-mode testing"
-  ],
-  cloud: [
-    "Git, pull requests, branching, and code review workflows",
-    "Docker fundamentals and environment parity",
-    "Cloud CI runners, secrets, and deployment gates"
-  ]
-};
+const directSources = [
+  ["LinkedIn", "https://www.linkedin.com/jobs/search/?keywords={role}&location={location}"],
+  ["CareerBuilder", "https://www.careerbuilder.com/jobs?keywords={role}&location={location}"],
+  ["Indeed US", "https://www.indeed.com/jobs?q={role}&l={location}"],
+  ["Indeed CA", "https://ca.indeed.com/jobs?q={role}&l={location}"],
+  ["Glassdoor US", "https://www.glassdoor.com/Job/jobs.htm?sc.keyword={role}&locT=N&locId=1"],
+  ["Glassdoor CA", "https://www.glassdoor.ca/Job/jobs.htm?sc.keyword={role}"],
+  ["Google Jobs", "https://www.google.com/search?q={role}+jobs+{location}"],
+  ["Remote OK", "https://remoteok.com/remote-{role}-jobs"],
+  ["Himalayas", "https://himalayas.app/jobs?query={role}"],
+  ["Remotive", "https://remotive.com/remote-jobs/search?search={role}"],
+  ["Arbeitnow", "https://www.arbeitnow.com/jobs?search={role}"],
+];
 
-const feedSources = {
-  remotive: async ({ role }) => {
-    const response = await fetch(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(role)}`);
-    if (!response.ok) throw new Error("Remotive did not respond");
-    const data = await response.json();
-    return (data.jobs || []).map((job) => ({
-      source: "Remotive",
-      title: job.title,
-      company: job.company_name || "Company not listed",
-      location: job.candidate_required_location || "Remote",
-      tags: [job.category, ...(job.tags || [])].filter(Boolean).slice(0, 5),
-      url: normalizeUrl(job.url),
-      description: stripHtml(job.description || "")
-    }))
-      .filter((job) => isActualJob(job) && matchesProfile(job, role))
-      .slice(0, 8);
-  },
-  arbeitnow: async ({ role, location }) => {
-    const response = await fetch("https://www.arbeitnow.com/api/job-board-api");
-    if (!response.ok) throw new Error("Arbeitnow did not respond");
-    const data = await response.json();
-    return (data.data || []).map((job) => ({
-      source: "Arbeitnow",
-      title: job.title,
-      company: job.company_name || "Company not listed",
-      location: job.location || location || "Location varies",
-      tags: [job.job_types, job.remote ? "Remote" : ""].flat().filter(Boolean).slice(0, 5),
-      url: normalizeUrl(job.url),
-      description: stripHtml(job.description || "")
-    }))
-      .filter((job) => isActualJob(job) && matchesProfile(job, role))
-      .slice(0, 8);
-  }
-};
-
-const searchBuilders = {
-  linkedin: ({ role, location, jobType, keywords }) => {
-    const parts = [role, keywords, jobType === "any" ? "" : jobType].filter(Boolean).join(" ");
-    return `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(parts)}&location=${encodeURIComponent(location || "United States")}`;
-  },
-  indeed: ({ role, location, jobType, keywords }) => {
-    const parts = [role, keywords, jobType === "any" ? "" : jobType].filter(Boolean).join(" ");
-    return `https://www.indeed.com/jobs?q=${encodeURIComponent(parts)}&l=${encodeURIComponent(location || "")}`;
-  },
-  google: ({ role, location, jobType, keywords }) => {
-    const parts = [role, keywords, jobType === "any" ? "" : jobType, "jobs", location].filter(Boolean).join(" ");
-    return `https://www.google.com/search?q=${encodeURIComponent(parts)}&ibp=htl;jobs`;
-  },
-  remoteok: ({ role }) => `https://remoteok.com/remote-${encodeURIComponent(role.replace(/\s+/g, "-"))}-jobs`,
-  remotive: ({ role }) => `https://remotive.com/remote-jobs/search?search=${encodeURIComponent(role)}`,
-  arbeitnow: ({ role }) => `https://www.arbeitnow.com/jobs/remote/${encodeURIComponent(role.replace(/\s+/g, "-"))}`
-};
-
-const form = document.querySelector("#searchForm");
-const statusPill = document.querySelector("#statusPill");
-const jobResults = document.querySelector("#jobResults");
-const planOutput = document.querySelector("#planOutput");
-const copyPlanBtn = document.querySelector("#copyPlanBtn");
-const resetBtn = document.querySelector("#resetBtn");
-const jobTemplate = document.querySelector("#jobCardTemplate");
-const searchLinks = document.querySelector("#searchLinks");
-const searchLinkTemplate = document.querySelector("#searchLinkTemplate");
-
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const profile = readProfile();
-  statusPill.textContent = "Searching";
-  renderLoading(profile);
-
-  const { jobs, links } = await collectJobs(profile);
-  renderJobs(jobs, profile);
-  renderSearchLinks(links);
-  renderPlan(profile, jobs);
-  statusPill.textContent = `${jobs.length} direct jobs`;
-});
-
-resetBtn.addEventListener("click", () => {
-  form.reset();
-  document.querySelector("#roleInput").value = "automation framework";
-  document.querySelector("#locationInput").value = "United States";
-  document.querySelector("#keywordsInput").value = "Selenium, Playwright, JavaScript, CI/CD";
-  document.querySelector("#targetYearsInput").value = "1";
-  document.querySelector("#relatedYearsInput").value = "10";
-  document.querySelector("#hoursInput").value = "8";
-  document.querySelector("#experienceInput").value = "Manual QA lead with strong test planning, defect triage, exploratory testing, regression ownership, and stakeholder communication. Newer to automation frameworks.";
-  statusPill.textContent = "Ready";
-  jobResults.className = "job-results empty";
-  jobResults.innerHTML = "<p>Run a search to see live postings with direct job URLs.</p>";
-  searchLinks.innerHTML = "";
-  planOutput.innerHTML = "<p>Your custom plan will appear here after the first search.</p>";
-});
-
-copyPlanBtn.addEventListener("click", async () => {
-  const text = planOutput.innerText.trim();
-  if (!text) return;
-  await navigator.clipboard.writeText(text);
-  copyPlanBtn.textContent = "Copied";
-  setTimeout(() => {
-    copyPlanBtn.textContent = "Copy plan";
-  }, 1500);
-});
-
-function readProfile() {
-  const data = new FormData(form);
-  const selectedSources = data.getAll("sources");
-  return {
-    role: String(data.get("role") || "").trim(),
-    location: String(data.get("location") || "").trim(),
-    jobType: String(data.get("jobType") || "any"),
-    keywords: String(data.get("keywords") || "").trim(),
-    targetYears: Number(data.get("targetYears") || 0),
-    relatedYears: Number(data.get("relatedYears") || 0),
-    hours: Number(data.get("hours") || 8),
-    experience: String(data.get("experience") || "").trim(),
-    selectedSources: selectedSources.length ? selectedSources : ["remotive", "arbeitnow"]
-  };
+function encode(value) {
+  return encodeURIComponent(value.trim()).replaceAll("%20", "+");
 }
 
-function renderLoading(profile) {
-  jobResults.className = "job-results";
-  jobResults.innerHTML = `<p>Checking live feeds for <strong>${escapeHtml(profile.role)}</strong>. Cards shown here open actual job posts.</p>`;
-  searchLinks.innerHTML = "";
+function selectedJobType() {
+  return new FormData(searchForm).get("jobType") || "full-time";
 }
 
-async function collectJobs(profile) {
-  const links = profile.selectedSources
-    .filter((source) => searchBuilders[source])
-    .map((source) => ({
-      source: sourceLabels[source],
-      url: searchBuilders[source](profile)
-    }));
-
-  const liveFeedTasks = profile.selectedSources
-    .filter((source) => feedSources[source])
-    .map((source) => feedSources[source](profile).catch(() => []));
-
-  const liveResults = (await Promise.all(liveFeedTasks)).flat();
-  return {
-    jobs: dedupeJobs(liveResults).slice(0, 14),
-    links
-  };
+function selectedSources() {
+  return new FormData(searchForm).getAll("sources");
 }
 
-function dedupeJobs(jobs) {
-  const seen = new Set();
-  return jobs.filter((job) => {
-    const key = `${job.source}|${job.title}|${job.company}`.toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+function keywordList() {
+  return keywordsInput.value.split(",").map((item) => item.trim()).filter(Boolean);
 }
 
-function renderJobs(jobs, profile) {
-  jobResults.className = "job-results";
-  jobResults.innerHTML = "";
-
-  if (!jobs.length) {
-    jobResults.className = "job-results empty";
-    jobResults.innerHTML = `<p>No direct live postings loaded for <strong>${escapeHtml(profile.role)}</strong>. Use the search shortcuts below for sites that require their own search pages.</p>`;
-    return;
-  }
-
-  jobs.forEach((job) => {
-    const card = jobTemplate.content.cloneNode(true);
-    card.querySelector(".job-source").textContent = job.source;
-    card.querySelector("h3").textContent = job.title;
-    card.querySelector(".job-meta").textContent = `${job.company} - ${job.location}`;
-    card.querySelector(".job-tags").textContent = (job.tags || []).filter(Boolean).join(" - ");
-    card.querySelector("a").href = job.url;
-    jobResults.appendChild(card);
-  });
+function roleSkills(role) {
+  const normalized = role.toLowerCase();
+  const match = Object.entries(skillMap).find(([key]) => normalized.includes(key));
+  const base = match ? match[1] : ["portfolio project", "tool fluency", "job-specific keywords", "communication", "interview examples"];
+  return Array.from(new Set([...base, ...keywordList().slice(0, 4)]));
 }
 
-function renderSearchLinks(links) {
-  searchLinks.innerHTML = "";
-  if (!links.length) return;
+function classifyExperience() {
+  const targetYears = Number(targetYearsInput.value || 0);
+  const relatedYears = Number(relatedYearsInput.value || 0);
+  if (targetYears >= 3) return "experienced in target role";
+  if (targetYears >= 1 || relatedYears >= 5) return "career switcher with transferable experience";
+  return "starter building first proof";
+}
 
+function setStatus(text) {
+  statusPill.textContent = text;
+}
+
+function clearContainer(container) {
+  container.replaceChildren();
+  container.classList.remove("empty");
+}
+
+function renderDirectLinks(role, location) {
+  searchLinks.replaceChildren();
   const label = document.createElement("p");
   label.className = "search-links-label";
-  label.textContent = "Search shortcuts";
-  searchLinks.appendChild(label);
+  label.textContent = "Direct job searches";
+  searchLinks.append(label);
 
-  links.forEach((link) => {
-    const item = searchLinkTemplate.content.cloneNode(true);
-    const anchor = item.querySelector("a");
-    anchor.href = link.url;
-    anchor.textContent = link.source;
-    searchLinks.appendChild(item);
-  });
+  for (const [name, template] of directSources) {
+    const link = searchLinkTemplate.content.firstElementChild.cloneNode(true);
+    link.textContent = name;
+    link.href = template
+      .replaceAll("{role}", encode(role))
+      .replaceAll("{location}", encode(location));
+    searchLinks.append(link);
+  }
 }
 
-function renderPlan(profile, jobs) {
-  const level = getLevel(profile.targetYears, profile.relatedYears);
-  const roleType = classifyRole(profile.role, profile.keywords);
-  const skills = buildSkillList(roleType, profile);
-  const weeks = estimateWeeks(level, profile.hours);
-  const phases = buildPhases(level, roleType, skills, profile, weeks);
-  const jobSignals = extractJobSignals(jobs, profile);
+function renderJobCards(jobs, role, location) {
+  clearContainer(jobResults);
+  const fallbackJobs = [
+    {
+      title: `${role} opening search`,
+      company: "LinkedIn",
+      location,
+      source: "Direct search",
+      url: directSources[0][1].replaceAll("{role}", encode(role)).replaceAll("{location}", encode(location)),
+      tags: keywordList().slice(0, 4),
+    },
+    {
+      title: `Remote ${role} roles`,
+      company: "Remote boards",
+      location: "Remote",
+      source: "Direct search",
+      url: directSources[7][1].replaceAll("{role}", encode(role)).replaceAll("{location}", encode(location)),
+      tags: ["remote", selectedJobType(), ...keywordList().slice(0, 2)],
+    },
+  ];
+
+  const visibleJobs = jobs.length ? jobs : fallbackJobs;
+  for (const job of visibleJobs.slice(0, 8)) {
+    const card = jobCardTemplate.content.firstElementChild.cloneNode(true);
+    card.querySelector(".job-source").textContent = job.source || "Job source";
+    card.querySelector("h3").textContent = job.title || role;
+    card.querySelector(".job-meta").textContent = [job.company, job.location].filter(Boolean).join(" - ") || location;
+    card.querySelector(".job-tags").textContent = (job.tags || keywordList()).slice(0, 5).join(" | ");
+    const link = card.querySelector("a");
+    link.href = job.url || directSources[0][1].replaceAll("{role}", encode(role)).replaceAll("{location}", encode(location));
+    jobResults.append(card);
+  }
+}
+
+function renderTutorials(role, skills) {
+  clearContainer(tutorialResults);
+  const topics = [
+    `${role} roadmap for beginners`,
+    `${skills[0]} tutorial for ${role}`,
+    `${role} portfolio project tutorial`,
+    `${role} interview questions`,
+  ];
+
+  for (const topic of topics) {
+    const card = tutorialCardTemplate.content.firstElementChild.cloneNode(true);
+    card.querySelector(".job-source").textContent = "YouTube search";
+    card.querySelector("h3").textContent = topic;
+    card.querySelector(".job-meta").textContent = "Open a targeted tutorial search and save the best video.";
+    card.querySelector("a").href = `https://www.youtube.com/results?search_query=${encode(topic)}`;
+    tutorialResults.append(card);
+  }
+}
+
+function renderPlan(role, skills) {
+  const level = classifyExperience();
+  const hours = Math.max(2, Number(hoursInput.value || 8));
+  const weeks = hours >= 12 ? 4 : 6;
+  const current = experienceInput.value.trim() || defaultExperience;
 
   planOutput.innerHTML = `
     <section class="plan-summary">
-      ${metric("Level", level.label)}
-      ${metric("Timeline", `${weeks} weeks`)}
-      ${metric("Weekly pace", `${profile.hours} hrs/week`)}
-      ${metric("Focus", roleType.title)}
+      <div class="metric"><span>Target</span><strong>${escapeHtml(role)}</strong></div>
+      <div class="metric"><span>Profile</span><strong>${escapeHtml(level)}</strong></div>
+      <div class="metric"><span>Weekly time</span><strong>${hours} hours</strong></div>
+      <div class="metric"><span>Roadmap</span><strong>${weeks} weeks</strong></div>
     </section>
-
-    <section class="checklist">
-      <h3>Profile read</h3>
-      <ul>
-        <li>${escapeHtml(level.summary)}</li>
-        <li>Use your ${profile.relatedYears} related years as proof of domain judgment, test design, release risk, and communication.</li>
-        <li>Position the ${profile.targetYears} target-skill year as hands-on foundation work, then close gaps with visible projects.</li>
-      </ul>
-    </section>
-
-    <section class="checklist">
-      <h3>Common job signals to prepare for</h3>
-      <ul>${jobSignals.map((signal) => `<li>${escapeHtml(signal)}</li>`).join("")}</ul>
-    </section>
-
-    ${phases.map(renderPhase).join("")}
-
-    <section class="checklist">
-      <h3>Portfolio proof</h3>
-      <ul>
-        <li>Create one public repo with a clean README, installation steps, test examples, CI screenshots, and a short architecture note.</li>
-        <li>Write three STAR stories: framework design decision, flaky test diagnosis, and release-risk call based on manual QA experience.</li>
-        <li>Apply to roles where you meet roughly 60% or more of the posting; track missing skills and feed them back into this plan weekly.</li>
-      </ul>
-    </section>
-  `;
-}
-
-function metric(label, value) {
-  return `<div class="metric"><span>${label}</span><strong>${escapeHtml(value)}</strong></div>`;
-}
-
-function renderPhase(phase) {
-  return `
     <section class="phase">
-      <h3>${escapeHtml(phase.title)}</h3>
-      <p>${escapeHtml(phase.goal)}</p>
-      <ul>${phase.tasks.map((task) => `<li>${escapeHtml(task)}</li>`).join("")}</ul>
+      <h3>Skill gaps to close first</h3>
+      <p>Current background: ${escapeHtml(current)}</p>
+      <ul>${skills.slice(0, 6).map((skill) => `<li>${escapeHtml(skill)}</li>`).join("")}</ul>
+    </section>
+    <section class="phase">
+      <h3>Weeks 1-2: Job signal scan</h3>
+      <ul>
+        <li>Open 10 matching job posts and highlight repeated tools, tasks, and credentials.</li>
+        <li>Rewrite your resume summary using the top 5 repeated skill signals.</li>
+        <li>Build a one-page skill tracker with columns for required, learning, proof, and interview story.</li>
+      </ul>
+    </section>
+    <section class="phase">
+      <h3>Weeks 3-${weeks}: Portfolio proof</h3>
+      <ul>
+        <li>Create one small project that proves ${escapeHtml(skills[0])} and ${escapeHtml(skills[1] || "job readiness")}.</li>
+        <li>Write a case-study page: problem, tools, decisions, result, and what you would improve.</li>
+        <li>Apply to roles only after tailoring the resume against the job signals.</li>
+      </ul>
+    </section>
+    <section class="checklist">
+      <h3>Paid audit checklist</h3>
+      <ul>
+        <li>Send resume, target role, and 3 job links.</li>
+        <li>Get a skill-gap score, missing keywords, and a 30-day learning plan.</li>
+        <li>Use this free plan first. Buy the deeper audit only when you know the target role is worth pursuing.</li>
+      </ul>
     </section>
   `;
-}
-
-function getLevel(targetYears, relatedYears) {
-  if (targetYears < 1 && relatedYears < 2) {
-    return {
-      label: "Entry foundation",
-      summary: "You should build fundamentals first, then add job-specific projects before applying aggressively."
-    };
-  }
-  if (targetYears < 2 && relatedYears >= 5) {
-    return {
-      label: "Bridge candidate",
-      summary: "You have senior adjacent experience, so the plan should convert that judgment into target-skill proof quickly."
-    };
-  }
-  if (targetYears < 3) {
-    return {
-      label: "Junior plus",
-      summary: "You have enough exposure to deepen patterns, improve reliability, and show independent delivery."
-    };
-  }
-  return {
-    label: "Experienced",
-    summary: "You should focus on architecture, scale, leadership signals, and advanced interview depth."
-  };
-}
-
-function classifyRole(role, keywords) {
-  const text = `${role} ${keywords}`.toLowerCase();
-  if (/automation|selenium|playwright|cypress|qa|test/.test(text)) {
-    return { key: "automation", title: "QA automation" };
-  }
-  if (/data|analyst|sql|etl|bi/.test(text)) {
-    return { key: "data", title: "Data skills" };
-  }
-  if (/front|react|angular|vue|javascript|typescript/.test(text)) {
-    return { key: "frontend", title: "Frontend engineering" };
-  }
-  if (/backend|api|java|python|node|server/.test(text)) {
-    return { key: "backend", title: "Backend engineering" };
-  }
-  if (/cloud|devops|ci|cd|docker|aws|azure/.test(text)) {
-    return { key: "cloud", title: "Cloud and delivery" };
-  }
-  return { key: "qa", title: "Role readiness" };
-}
-
-function buildSkillList(roleType, profile) {
-  const base = skillCatalog[roleType.key] || skillCatalog.qa;
-  const keywords = profile.keywords
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean)
-    .slice(0, 6);
-  return [...new Set([...keywords, ...base])];
-}
-
-function estimateWeeks(level, hours) {
-  const base = {
-    "Entry foundation": 18,
-    "Bridge candidate": 12,
-    "Junior plus": 10,
-    "Experienced": 8
-  }[level.label] || 12;
-  if (hours >= 14) return Math.max(6, base - 3);
-  if (hours <= 5) return base + 5;
-  return base;
-}
-
-function buildPhases(level, roleType, skills, profile, weeks) {
-  const third = Math.max(2, Math.round(weeks / 3));
-  const roleExamples = {
-    automation: [
-      "Build a small framework with 8 UI tests, 6 API tests, fixtures, tags, and HTML reporting.",
-      "Add CI execution, trace/video artifacts where supported, and a flake investigation checklist.",
-      "Refactor one brittle flow into stable locators, explicit waits, and reusable page or screen objects."
-    ],
-    data: [
-      "Create a SQL portfolio dataset with validation queries and documented assumptions.",
-      "Automate one repeatable data-quality report.",
-      "Practice explaining data anomalies and tradeoffs to a non-technical stakeholder."
-    ],
-    frontend: [
-      "Build a small component app with forms, validation, state, and API loading states.",
-      "Add unit and accessibility checks.",
-      "Prepare explanations for rendering, state management, and browser debugging."
-    ],
-    backend: [
-      "Build a small REST API with validation, persistence, auth assumptions, and tests.",
-      "Add logging and error handling.",
-      "Practice explaining API contracts, data modeling, and deployment tradeoffs."
-    ],
-    cloud: [
-      "Create a CI pipeline that tests, reports, and gates merges.",
-      "Containerize a sample app with environment configuration.",
-      "Document rollback, secrets, and monitoring assumptions."
-    ],
-    qa: [
-      "Convert a manual regression area into a prioritized automated or semi-automated suite.",
-      "Create a risk matrix tied to business impact.",
-      "Practice release-readiness storytelling."
-    ]
-  };
-
-  return [
-    {
-      title: `Weeks 1-${third}: Close core gaps`,
-      goal: `Build fluency in the highest-frequency skills for ${roleType.title}.`,
-      tasks: [
-        `Study and practice: ${skills.slice(0, 4).join("; ")}.`,
-        "Spend the first hour each week reading 5 target job posts and updating your skill-gap notes.",
-        "Turn your current experience summary into resume bullets that connect business risk to technical execution."
-      ]
-    },
-    {
-      title: `Weeks ${third + 1}-${third * 2}: Build proof`,
-      goal: "Create portfolio evidence that hiring managers can inspect.",
-      tasks: roleExamples[roleType.key] || roleExamples.qa
-    },
-    {
-      title: `Weeks ${third * 2 + 1}-${weeks}: Interview and apply`,
-      goal: "Move from learning mode into targeted applications and interview practice.",
-      tasks: [
-        `Apply to 6-10 ${profile.jobType === "any" ? "" : profile.jobType} roles per week that mention ${profile.role}.`.replace(/\s+/g, " ").trim(),
-        "Practice one technical explanation and one behavioral story per day for 20 minutes.",
-        "Run mock interviews using real job descriptions: explain tradeoffs, not just tool definitions.",
-        "Refresh the plan every Sunday based on rejected postings, recruiter screens, and missing keywords."
-      ]
-    }
-  ];
-}
-
-function extractJobSignals(jobs, profile) {
-  const text = `${profile.role} ${profile.keywords} ${jobs.flatMap((job) => [job.title, ...(job.tags || [])]).join(" ")}`.toLowerCase();
-  const signals = [];
-  const checks = [
-    [/playwright|selenium|cypress/, "UI automation tools and stable end-to-end test design"],
-    [/api|rest|contract/, "API testing and service-level validation"],
-    [/ci|cd|jenkins|github actions|gitlab/, "CI/CD execution, reports, and build troubleshooting"],
-    [/javascript|typescript|java|python|c#/, "One implementation language used well enough to debug and refactor tests"],
-    [/sql|database|data/, "SQL and test data setup or validation"],
-    [/agile|scrum|jira/, "Agile delivery, ticket hygiene, and cross-functional communication"],
-    [/lead|senior|mentor/, "Leadership examples: standards, coaching, quality strategy, and risk calls"]
-  ];
-
-  checks.forEach(([pattern, signal]) => {
-    if (pattern.test(text)) signals.push(signal);
-  });
-
-  if (!signals.length) {
-    signals.push("Role vocabulary, must-have tools, portfolio proof, and interview stories from selected job posts");
-  }
-
-  return signals.slice(0, 6);
-}
-
-function normalizeUrl(url) {
-  if (!url) return "";
-  const value = String(url).trim();
-  if (value.startsWith("http://") || value.startsWith("https://")) return value;
-  if (value.startsWith("/")) return `https://remoteok.com${value}`;
-  return "";
-}
-
-function isActualJob(job) {
-  return Boolean(job.title && job.company && job.url && /^https?:\/\//.test(job.url));
-}
-
-function matchesProfile(job, role) {
-  const terms = String(role)
-    .toLowerCase()
-    .split(/[^a-z0-9+#]+/)
-    .filter((term) => term.length > 2 && !["job", "jobs", "role", "with", "and", "the"].includes(term));
-
-  if (!terms.length) return true;
-
-  const haystack = [
-    job.title,
-    job.company,
-    job.location,
-    job.description,
-    ...(job.tags || [])
-  ].join(" ").toLowerCase();
-
-  return terms.some((term) => haystack.includes(term));
-}
-
-function stripHtml(value) {
-  return String(value)
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 function escapeHtml(value) {
@@ -494,4 +207,68 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
-form.requestSubmit();
+async function fetchApiJobs(role, location, countryCode, jobType, keywords) {
+  const params = new URLSearchParams({ role, location, countryCode, jobType, keywords });
+  try {
+    const response = await fetch(`/api/jobs?${params}`);
+    if (!response.ok) return [];
+    const data = await response.json();
+    return Array.isArray(data.jobs) ? data.jobs : [];
+  } catch {
+    return [];
+  }
+}
+
+async function handleSearch(event) {
+  event.preventDefault();
+  const role = roleInput.value.trim();
+  if (!role) return;
+
+  const location = locationInput.value.trim() || "United States";
+  const countryCode = countryCodeInput.value;
+  const jobType = selectedJobType();
+  const keywords = keywordsInput.value.trim();
+  const sources = selectedSources();
+  const skills = roleSkills(role);
+
+  setStatus("Searching");
+  renderDirectLinks(role, location);
+  const apiJobs = sources.includes("remotive")
+    ? await fetchApiJobs(role, location, countryCode, jobType, keywords)
+    : [];
+  renderJobCards(apiJobs, role, location);
+  renderPlan(role, skills);
+  renderTutorials(role, skills);
+  setStatus(apiJobs.length ? `${apiJobs.length} jobs` : "Plan ready");
+}
+
+async function copyPlan() {
+  const text = planOutput.innerText.trim();
+  if (!text || text.includes("custom plan will appear")) return;
+  await navigator.clipboard.writeText(text);
+  const original = copyPlanBtn.textContent;
+  copyPlanBtn.textContent = "Copied";
+  setTimeout(() => {
+    copyPlanBtn.textContent = original;
+  }, 1200);
+}
+
+function resetForm() {
+  searchForm.reset();
+  experienceInput.value = defaultExperience;
+  roleInput.value = "";
+  jobResults.classList.add("empty");
+  jobResults.innerHTML = "<p>Run a search to see live postings with direct job URLs.</p>";
+  tutorialResults.classList.add("empty");
+  tutorialResults.innerHTML = "<p>Run a search to get tutorial recommendations for the target role.</p>";
+  planOutput.innerHTML = "<p>Your custom plan will appear here after the first search.</p>";
+  searchLinks.replaceChildren();
+  setStatus("Ready");
+}
+
+experienceInput.value = defaultExperience;
+roleInput.value = "Data Analyst";
+searchForm.addEventListener("submit", handleSearch);
+resetBtn.addEventListener("click", resetForm);
+copyPlanBtn.addEventListener("click", copyPlan);
+searchForm.requestSubmit();

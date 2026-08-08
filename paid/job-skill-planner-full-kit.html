@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Skill Planner — Full Kit</title>
+  <style>
+    :root{--ink:#13211d;--muted:#5b6863;--paper:#f4f7f5;--card:#fff;--line:#d8e1dc;--accent:#0f766e;--blue:#2454d6}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Arial,sans-serif}main{width:min(1080px,calc(100% - 28px));margin:auto;padding:28px 0 56px}header{display:grid;gap:10px;margin-bottom:20px}h1,h2{margin:0}h1{font-size:clamp(2rem,6vw,3.5rem);line-height:1}.badge{width:max-content;padding:5px 10px;border-radius:999px;background:#ccfbf1;color:#115e59;font-weight:800}.toolbar{position:sticky;top:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;padding:10px 0;background:var(--paper)}button{border:0;border-radius:7px;padding:11px 14px;background:var(--accent);color:white;font:inherit;font-weight:800;cursor:pointer}.secondary{background:white;color:var(--blue);border:1px solid var(--line)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{min-width:0;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:10px}.wide{grid-column:1/-1}.card h2{font-size:1.2rem;margin-bottom:12px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{display:grid;gap:5px;color:var(--muted);font-size:.84rem;font-weight:700}input,textarea,select{width:100%;border:1px solid #bac8c0;border-radius:6px;padding:10px;background:white;color:var(--ink);font:inherit}textarea{min-height:90px;resize:vertical}.tracker{overflow:auto}table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}td input,td textarea{min-width:130px}.week{border-left:4px solid var(--accent)}.note{color:var(--muted)}#saved{min-height:24px;color:#166534;font-weight:700}@media(max-width:720px){.grid,.fields{grid-template-columns:1fr}.wide{grid-column:auto}}@media print{body{background:white}.toolbar,#saved{display:none}.card{break-inside:avoid}main{width:100%;padding:0}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="badge">Full offline download</span>
+    <h1>Job Skill Planner</h1>
+    <p class="note">Turn real job posts into a focused skill plan, stronger resume evidence, and a 30-day application system. Your entries stay in this browser.</p>
+  </header>
+  <div class="toolbar">
+    <button id="save">Save progress</button>
+    <button id="export" class="secondary">Export backup</button>
+    <button id="print" class="secondary">Print / Save PDF</button>
+    <button id="clear" class="secondary">Clear workbook</button>
+  </div>
+  <p id="saved" aria-live="polite"></p>
+  <form id="planner">
+    <div class="grid">
+      <section class="card wide">
+        <h2>1. Pick one target</h2>
+        <div class="fields">
+          <label>Target role<input name="targetRole" placeholder="Example: Junior Data Analyst"></label>
+          <label>Location / work style<input name="location" placeholder="Toronto, remote, hybrid"></label>
+          <label>Deadline<input name="deadline" type="date"></label>
+          <label>Weekly hours<input name="weeklyHours" type="number" min="1" max="50" value="8"></label>
+          <label>Current strengths<textarea name="strengths" placeholder="Experience, tools, results, and transferable skills"></textarea></label>
+          <label>Why this role<textarea name="whyRole" placeholder="What makes this target worth 30 focused days?"></textarea></label>
+        </div>
+      </section>
+
+      <section class="card wide tracker">
+        <h2>2. Extract evidence from five real job posts</h2>
+        <table>
+          <thead><tr><th>#</th><th>Company + URL</th><th>Repeated skills</th><th>Tasks</th><th>Proof I have</th><th>Gap</th></tr></thead>
+          <tbody id="jobRows"></tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h2>3. Rank the gaps</h2>
+        <label>Must learn now<textarea name="learnNow" placeholder="Repeated requirement + weak current proof"></textarea></label>
+        <label>Can prove this week<textarea name="proveNow" placeholder="Skills you know but need to demonstrate"></textarea></label>
+        <label>Ignore for now<textarea name="ignoreNow" placeholder="One-off requirements that do not justify your time"></textarea></label>
+      </section>
+
+      <section class="card">
+        <h2>4. Build one proof project</h2>
+        <label>Project title<input name="projectTitle"></label>
+        <label>Employer problem<textarea name="projectProblem"></textarea></label>
+        <label>Tools and skills<textarea name="projectTools"></textarea></label>
+        <label>Deliverable + measurable result<textarea name="projectResult"></textarea></label>
+      </section>
+
+      <section class="card week"><h2>Week 1 — Evidence</h2><label>Deliverables<textarea name="week1">Collect 10 relevant posts. Complete the tracker. Pick the top two skill gaps. Rewrite the resume headline.</textarea></label></section>
+      <section class="card week"><h2>Week 2 — Skill</h2><label>Deliverables<textarea name="week2">Complete focused practice for the top gaps. Save screenshots, code, or work samples as evidence.</textarea></label></section>
+      <section class="card week"><h2>Week 3 — Proof</h2><label>Deliverables<textarea name="week3">Finish one employer-shaped project. Write a short case study: problem, decisions, output, and lesson.</textarea></label></section>
+      <section class="card week"><h2>Week 4 — Applications</h2><label>Deliverables<textarea name="week4">Tailor and send five strong applications. Track responses. Practice five interview stories.</textarea></label></section>
+
+      <section class="card">
+        <h2>5. Resume evidence bank</h2>
+        <label>New headline<input name="headline"></label>
+        <label>Three proof bullets<textarea name="resumeBullets" placeholder="Action + task + tool + result"></textarea></label>
+        <label>Keywords to check before applying<textarea name="resumeKeywords"></textarea></label>
+      </section>
+
+      <section class="card">
+        <h2>6. Interview story bank</h2>
+        <label>Problem I solved<textarea name="storyProblem"></textarea></label>
+        <label>Action I took<textarea name="storyAction"></textarea></label>
+        <label>Result and lesson<textarea name="storyResult"></textarea></label>
+      </section>
+
+      <section class="card wide">
+        <h2>7. Application tracker</h2>
+        <div class="tracker"><table><thead><tr><th>Company</th><th>Role</th><th>Date</th><th>Resume version</th><th>Status</th><th>Follow-up</th></tr></thead><tbody id="applicationRows"></tbody></table></div>
+      </section>
+    </div>
+  </form>
+</main>
+<script>
+  const storageKey="job-skill-planner-full-kit-v1";
+  const planner=document.getElementById("planner");
+  const saved=document.getElementById("saved");
+  const cell=(name,type="textarea")=>`<${type} name="${name}"></${type}>`;
+  document.getElementById("jobRows").innerHTML=Array.from({length:5},(_,i)=>`<tr><td>${i+1}</td><td>${cell(`job${i}source`)}</td><td>${cell(`job${i}skills`)}</td><td>${cell(`job${i}tasks`)}</td><td>${cell(`job${i}proof`)}</td><td>${cell(`job${i}gap`)}</td></tr>`).join("");
+  document.getElementById("applicationRows").innerHTML=Array.from({length:10},(_,i)=>`<tr><td>${cell(`app${i}company`,"input")}</td><td>${cell(`app${i}role`,"input")}</td><td><input name="app${i}date" type="date"></td><td>${cell(`app${i}resume`,"input")}</td><td><select name="app${i}status"><option>Planned</option><option>Applied</option><option>Interview</option><option>Closed</option></select></td><td><input name="app${i}followup" type="date"></td></tr>`).join("");
+  const values=()=>Object.fromEntries(new FormData(planner).entries());
+  function restore(data){for(const [name,value] of Object.entries(data||{})){const field=planner.elements.namedItem(name);if(field)field.value=value}}
+  function flash(message){saved.textContent=message;setTimeout(()=>saved.textContent="",2200)}
+  document.getElementById("save").onclick=()=>{localStorage.setItem(storageKey,JSON.stringify(values()));flash("Progress saved on this device.")};
+  document.getElementById("export").onclick=()=>{const blob=new Blob([JSON.stringify(values(),null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="job-skill-planner-backup.json";a.click();URL.revokeObjectURL(a.href)};
+  document.getElementById("print").onclick=()=>window.print();
+  document.getElementById("clear").onclick=()=>{if(confirm("Clear every field in this workbook?")){localStorage.removeItem(storageKey);planner.reset();flash("Workbook cleared.")}};
+  restore(JSON.parse(localStorage.getItem(storageKey)||"{}"));
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Search Kit | Skill Gap Planner</title>
+  <style>
+    :root { --ink: #101820; --muted: #596674; --line: #d8e0e7; --accent: #0f766e; --blue: #2454d6; --paper: #f4f7fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: Arial, Helvetica, sans-serif; line-height: 1.55; }
+    main { width: min(960px, calc(100% - 32px)); margin: 0 auto; padding: 34px 0; }
+    header { display: grid; gap: 10px; border-bottom: 4px solid var(--accent); padding-bottom: 20px; margin-bottom: 22px; }
+    h1 { margin: 0; font-size: 42px; line-height: 1.05; }
+    h2 { margin: 28px 0 10px; }
+    p { color: var(--muted); margin: 0 0 12px; }
+    .price { display: inline-flex; width: fit-content; border-radius: 999px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; padding: 6px 12px; font-weight: 800; }
+    .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    button { border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; min-height: 44px; padding: 11px 16px; font: inherit; font-weight: 800; }
+    button:hover { background: #0b514d; }
+    button:disabled { cursor: not-allowed; opacity: .68; }
+    .status { display: none; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 12px; color: var(--muted); }
+    .status.show { display: block; }
+    .status.success { border-color: #bbf7d0; background: #f0fdf4; color: #14532d; }
+    .status.error { border-color: #fecaca; background: #fef2f2; color: #7f1d1d; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+    .preview { border: 1px dashed #9fb2a8; border-radius: 8px; background: #f8faf9; padding: 16px; }
+    ul { margin: 0; padding-left: 18px; color: #334155; }
+    a { color: var(--blue); font-weight: 800; }
+    @media print { body { background: #fff; } main { width: 100%; padding: 0; } .card, .script { break-inside: avoid; } }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } h1 { font-size: 32px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="price">$7 downloadable kit</span>
+      <h1>Job Search Kit</h1>
+      <p>Download one offline interactive workbook that turns the free planner into a focused job-search system. Save progress locally, export a backup, and print or save the completed plan as PDF.</p>
+      <div class="actions">
+        <button id="checkoutButton" type="button">Buy for $7</button>
+        <a href="index.html">Back to free planner</a>
+      </div>
+      <p class="status" id="checkoutStatus" aria-live="polite"></p>
+    </header>
+
+    <section class="grid">
+      <div class="card">
+        <h2>What Buyers Get</h2>
+        <ul>
+          <li>Role target worksheet</li>
+          <li>Job-post skill extraction tracker</li>
+          <li>Resume keyword rewrite prompts</li>
+          <li>30-day learning sprint planner</li>
+          <li>Portfolio proof checklist</li>
+          <li>Interview story bank</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Best Buyers</h2>
+        <ul>
+          <li>Career switchers who do not know what to learn next</li>
+          <li>Bootcamp grads who need a targeted project plan</li>
+          <li>Job seekers applying without enough job-post evidence</li>
+          <li>Workforce coaches who want a repeatable template</li>
+        </ul>
+      </div>
+    </section>
+
+    <h2>Inside the full download</h2>
+    <div class="grid">
+      <div class="preview"><strong>Target + evidence</strong><p>Choose one role and extract repeated skills, tasks, proof, and gaps from five real job posts.</p></div>
+      <div class="preview"><strong>30-day execution plan</strong><p>Turn the evidence into four weeks of learning, portfolio proof, and tailored applications.</p></div>
+      <div class="preview"><strong>Resume + interview bank</strong><p>Capture a sharper headline, proof bullets, keywords, and reusable interview stories.</p></div>
+      <div class="preview"><strong>Application tracker</strong><p>Track ten targeted applications, resume versions, status, and follow-up dates.</p></div>
+    </div>
+    <p><strong>Delivery:</strong> Stripe verifies payment before the server releases the full offline workbook. The preview page does not contain the paid templates.</p>
+  </main>
+  <script>
+    const checkoutButton = document.getElementById("checkoutButton");
+    const checkoutStatus = document.getElementById("checkoutStatus");
+    const params = new URLSearchParams(window.location.search);
+
+    function showStatus(message, type = "") {
+      checkoutStatus.textContent = message;
+      checkoutStatus.className = `status show ${type}`.trim();
+    }
+
+    if (params.get("checkout") === "cancelled") {
+      showStatus("Checkout was cancelled. You can come back and buy the kit when you are ready.", "error");
+    }
+
+    checkoutButton.addEventListener("click", async () => {
+      checkoutButton.disabled = true;
+      checkoutButton.textContent = "Opening checkout...";
+      showStatus("Creating your secure Stripe Checkout session.");
+
+      try {
+        const response = await fetch("/api/checkout", { method: "POST" });
+        const payload = await response.json();
+        if (payload.url) {
+          window.location.assign(payload.url);
+          return;
+        }
+        showStatus(payload.error || "Checkout could not be opened.", "error");
+      } catch (error) {
+        showStatus("Secure checkout is temporarily unavailable. Please try again shortly.", "error");
+      } finally {
+        checkoutButton.disabled = false;
+        checkoutButton.textContent = "Buy for $7";
+      }
+    });
+  </script>
+</body>
+</html>

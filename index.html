@@ -8,18 +8,25 @@
   </head>
   <body>
     <main class="app-shell">
-      <section class="intro">
-        <div>
-          <p class="eyebrow">Job search + skill gap planner</p>
-          <h1>Find real job posts and turn them into a study plan.</h1>
-          <p class="lede">
-            Enter a target role, experience level, and study pace. The app pulls live postings where public feeds provide direct job URLs, then builds a focused roadmap.
-          </p>
-        </div>
-      </section>
+        <section class="intro">
+            <div>
+                <p class="eyebrow">Job search + skill gap planner</p>
+                <h1>Find the skills employers actually want — and build a focused plan to get hired faster.</h1>
+                <p class="lede">
+                    Just Paste a target role and instantly see job postings, missing skills, tutorials, and a realistic learning roadmap based on your current experience.
+                </p>
+            </div>
+            <p class="micro-proof">
+                Built for job seekers, QA engineers, career switchers, self-taught developers and anyone who wants to learn the right skills for their right path.
+            </p>
+            <div class="offer-strip">
+              <span>$7 job-search kit</span>
+              <a href="job-search-kit.html">See the full download</a>
+            </div>
+        </section>
 
       <section class="workspace" aria-label="Job planner workspace">
-        <form id="searchForm" class="panel controls">
+        <form id="searchForm" class="panel controls" autocomplete="off">
           <div class="panel-header">
             <div>
               <p class="eyebrow">Inputs</p>
@@ -32,28 +39,42 @@
 
           <label>
             Target role or skill
-            <input id="roleInput" name="role" type="text" value="automation framework" autocomplete="off" required>
+            <input id="roleInput" name="role" type="text" value="" autocomplete="off" required>
           </label>
 
           <div class="two-col">
             <label>
-              Location
+              Location or city
               <input id="locationInput" name="location" type="text" value="United States" autocomplete="off">
             </label>
             <label>
-              Job type
-              <select id="jobTypeInput" name="jobType">
-                <option value="any">Any</option>
-                <option value="remote">Remote</option>
-                <option value="hybrid">Hybrid</option>
-                <option value="onsite">On-site</option>
+              Country code
+              <select id="countryCodeInput" name="countryCode">
+                <option value="">Remote/worldwide</option>
+                <option value="US" selected>US - United States</option>
+                <option value="CA">CA - Canada</option>
+                <option value="GB">GB - United Kingdom</option>
+                <option value="AU">AU - Australia</option>
+                <option value="DE">DE - Germany</option>
+                <option value="IN">IN - India</option>
+                <option value="PK">PK - Pakistan</option>
               </select>
             </label>
           </div>
 
+          <fieldset>
+            <legend>Job type</legend>
+            <div class="radio-list">
+              <label><input type="radio" name="jobType" value="full-time" checked> FT / Full Time</label>
+              <label><input type="radio" name="jobType" value="part-time"> Part Time</label>
+              <label><input type="radio" name="jobType" value="contractor"> Contractor</label>
+              <label><input type="radio" name="jobType" value="remote"> Remote</label>
+            </div>
+          </fieldset>
+
           <label>
             Keywords to prioritize
-            <input id="keywordsInput" name="keywords" type="text" value="Selenium, Playwright, JavaScript, CI/CD">
+            <input id="keywordsInput" name="keywords" type="text" value="" placeholder="Optional: SQL, Excel, Power BI" autocomplete="off">
           </label>
 
           <div class="experience-grid">
@@ -73,17 +94,17 @@
 
           <label>
             Current experience summary
-            <textarea id="experienceInput" name="experience" rows="5">Manual QA lead with strong test planning, defect triage, exploratory testing, regression ownership, and stakeholder communication. Newer to automation frameworks.</textarea>
+            <textarea id="experienceInput" name="experience" rows="5"></textarea>
           </label>
 
           <fieldset>
             <legend>Job websites</legend>
             <div class="source-list">
               <label><input type="checkbox" name="sources" value="remotive" checked> Remotive</label>
-              <label><input type="checkbox" name="sources" value="arbeitnow" checked> Arbeitnow</label>
-              <label><input type="checkbox" name="sources" value="remoteok" checked> Remote OK search</label>
               <label><input type="checkbox" name="sources" value="linkedin" checked> LinkedIn search</label>
-              <label><input type="checkbox" name="sources" value="indeed" checked> Indeed search</label>
+              <label><input type="checkbox" name="sources" value="careerbuilder" checked> CareerBuilder search</label>
+              <label><input type="checkbox" name="sources" value="indeedca" checked> Indeed.ca search</label>
+              <label><input type="checkbox" name="sources" value="glassdoorca" checked> Glassdoor.ca search</label>
               <label><input type="checkbox" name="sources" value="google" checked> Google Jobs search</label>
             </div>
           </fieldset>
@@ -103,6 +124,7 @@
             <div id="jobResults" class="job-results empty">
               <p>Run a search to see live postings with direct job URLs.</p>
             </div>
+            <p class="data-note">Live results are ranked from public job APIs and the private RapidAPI backend when configured.</p>
             <div id="searchLinks" class="search-links" aria-label="Job website search links"></div>
           </section>
 
@@ -110,12 +132,24 @@
             <div class="panel-header">
               <div>
                 <p class="eyebrow">Roadmap</p>
-                <h2>Study plan</h2>
+                <h2>Your free study plan</h2>
               </div>
               <button class="secondary-button" id="copyPlanBtn" type="button">Copy plan</button>
             </div>
             <div id="planOutput" class="plan-output">
               <p>Your custom plan will appear here after the first search.</p>
+            </div>
+
+            <div class="tutorial-section">
+              <div class="panel-header compact-header">
+                <div>
+                  <p class="eyebrow">Learn</p>
+                  <h2>YouTube tutorials</h2>
+                </div>
+              </div>
+              <div id="tutorialResults" class="tutorial-results empty">
+                <p>Run a search to get tutorial recommendations for the target role.</p>
+              </div>
             </div>
           </section>
         </section>
@@ -136,6 +170,17 @@
 
     <template id="searchLinkTemplate">
       <a class="search-link" target="_blank" rel="noreferrer"></a>
+    </template>
+
+    <template id="tutorialCardTemplate">
+      <article class="tutorial-card">
+        <div>
+          <span class="job-source"></span>
+          <h3></h3>
+          <p class="job-meta"></p>
+        </div>
+        <a target="_blank" rel="noreferrer">Watch</a>
+      </article>
     </template>
 
     <script src="app.js"></script>

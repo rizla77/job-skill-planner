@@ -19,6 +19,10 @@
   box-sizing: border-box;
 }
 
+html {
+  min-width: 320px;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -37,6 +41,14 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  max-width: 100%;
 }
 
 .app-shell {
@@ -89,6 +101,42 @@ h1 {
   line-height: 1.55;
 }
 
+.micro-proof {
+  max-width: 390px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.offer-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.offer-strip span {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  border-radius: 999px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 850;
+}
+
+.offer-strip a {
+  color: var(--blue);
+  font-size: 0.82rem;
+  font-weight: 850;
+  text-decoration: none;
+}
+
 .job-source,
 .status-pill {
   display: inline-flex;
@@ -106,13 +154,14 @@ h1 {
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(300px, 360px) minmax(300px, 0.9fr) minmax(360px, 1.1fr);
+  grid-template-columns: minmax(280px, 360px) minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 12px;
   align-items: stretch;
   min-height: 0;
 }
 
 .panel {
+  min-width: 0;
   background: var(--panel);
   border: 1px solid rgba(216, 224, 231, 0.95);
   border-radius: 8px;
@@ -120,6 +169,7 @@ h1 {
 }
 
 .controls {
+  min-width: 0;
   padding: 16px;
   overflow: auto;
   min-height: 0;
@@ -131,6 +181,10 @@ h1 {
   justify-content: space-between;
   gap: 18px;
   margin-bottom: 12px;
+}
+
+.panel-header > div {
+  min-width: 0;
 }
 
 h2 {
@@ -195,22 +249,26 @@ fieldset {
   padding: 10px;
 }
 
-.source-list {
+.source-list,
+.radio-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px 10px;
   margin-top: 8px;
 }
 
-.source-list label {
+.source-list label,
+.radio-list label {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 24px;
   font-weight: 650;
+  overflow-wrap: anywhere;
 }
 
-.source-list input {
+.source-list input,
+.radio-list input {
   width: 16px;
   height: 16px;
 }
@@ -218,7 +276,8 @@ fieldset {
 .primary-button,
 .secondary-button,
 .icon-button,
-.job-card a {
+.job-card a,
+.tutorial-card a {
   border: 0;
   border-radius: 6px;
   cursor: pointer;
@@ -279,7 +338,15 @@ fieldset {
   color: var(--muted);
 }
 
-.job-card {
+.data-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.job-card,
+.tutorial-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
@@ -292,13 +359,20 @@ fieldset {
   transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
-.job-card:hover {
+.job-card > div,
+.tutorial-card > div {
+  min-width: 0;
+}
+
+.job-card:hover,
+.tutorial-card:hover {
   border-color: rgba(36, 84, 214, 0.26);
   box-shadow: 0 14px 32px rgba(16, 24, 32, 0.12);
   transform: translateY(-2px);
 }
 
-.job-card h3 {
+.job-card h3,
+.tutorial-card h3 {
   margin: 6px 0 4px;
   font-size: 0.9rem;
 }
@@ -316,7 +390,8 @@ fieldset {
   color: #4f5e57;
 }
 
-.job-card a {
+.job-card a,
+.tutorial-card a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -325,6 +400,26 @@ fieldset {
   background: #ecfdf5;
   color: var(--accent-strong);
   font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.tutorial-section {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.compact-header {
+  margin-bottom: 10px;
+}
+
+.tutorial-results {
+  display: grid;
+  gap: 8px;
+}
+
+.tutorial-results.empty {
+  color: var(--muted);
 }
 
 .plan-output {
@@ -419,6 +514,7 @@ fieldset {
   font-size: 0.78rem;
   font-weight: 800;
   text-decoration: none;
+  text-align: center;
 }
 
 .search-link:hover,
@@ -427,6 +523,58 @@ fieldset {
   border-color: rgba(36, 84, 214, 0.28);
   box-shadow: var(--shadow-soft);
   transform: translateY(-1px);
+}
+
+.purchase-shell {
+  width: min(760px, calc(100% - 28px));
+  min-height: 100vh;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  padding: 32px 0;
+}
+
+.purchase-card {
+  width: 100%;
+  display: grid;
+  gap: 18px;
+  padding: clamp(24px, 6vw, 54px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.purchase-card .download-button {
+  width: fit-content;
+  text-decoration: none;
+}
+
+@media (max-width: 1180px) {
+  body {
+    overflow: auto;
+  }
+
+  .app-shell {
+    width: 100%;
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .workspace {
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  }
+
+  .results-stack {
+    grid-template-columns: 1fr;
+    grid-column: auto;
+  }
+
+  .controls,
+  .results-stack .panel {
+    max-height: none;
+    overflow: visible;
+  }
 }
 
 @media (max-width: 940px) {
@@ -440,9 +588,12 @@ fieldset {
     padding: 14px;
   }
 
-  .intro,
   .workspace {
     grid-template-columns: 1fr;
+  }
+
+  .intro {
+    display: block;
   }
 
   .results-stack {
@@ -458,6 +609,49 @@ fieldset {
   .plan-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .source-list,
+  .radio-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    gap: 10px;
+  }
+
+  .intro {
+    padding-top: 0;
+  }
+
+  .lede {
+    font-size: 0.92rem;
+  }
+
+  .panel {
+    box-shadow: var(--shadow-soft);
+  }
+
+  .panel-header {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .source-list,
+  .radio-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .job-card,
+  .tutorial-card {
+    grid-template-columns: 1fr;
+  }
+
+  .job-card a,
+  .tutorial-card a {
+    width: 100%;
+  }
 }
 
 @media (max-width: 560px) {
@@ -469,18 +663,52 @@ fieldset {
     font-size: 1.45rem;
   }
 
+  .lede {
+    line-height: 1.45;
+  }
+
+  .panel-header {
+    flex-wrap: wrap;
+  }
+
   .two-col,
   .experience-grid,
   .source-list,
+  .radio-list,
   .plan-summary {
     grid-template-columns: 1fr;
   }
 
-  .job-card {
+  .job-card,
+  .tutorial-card {
     grid-template-columns: 1fr;
   }
 
-  .job-card a {
+  .job-card a,
+  .tutorial-card a {
+    width: 100%;
+  }
+
+  .primary-button {
+    min-height: 46px;
+  }
+}
+
+@media (max-width: 380px) {
+  .app-shell {
+    padding: 8px;
+  }
+
+  .controls,
+  .results-stack .panel {
+    padding: 12px;
+  }
+
+  h1 {
+    font-size: 1.3rem;
+  }
+
+  .search-link {
     width: 100%;
   }
 }
